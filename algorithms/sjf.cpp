@@ -1,6 +1,6 @@
 #include <iostream>
 #include <vector>
-#include <algorithm>
+#include <string>
 #include "sjf.h"
 
 using namespace std;
@@ -13,35 +13,39 @@ void sjf(vector<Process>& patients)
         return;
     }
 
-    int n = patients.size();
+    size_t n = patients.size();
     int currentTime = 0;
-    int completed = 0;
+    size_t completed = 0;
 
     double totalWaitingTime = 0;
     double totalTurnaroundTime = 0;
     double totalResponseTime = 0;
 
     vector<bool> isCompleted(n, false);
+    vector<string> ganttChart;
+    vector<int> ganttTime;
 
     cout << "\n========== SJF SCHEDULING ==========\n";
-
     cout << "\nPID\tAT\tBT\tST\tCT\tTAT\tWT\tRT\n";
 
     while (completed < n)
     {
         int shortest = -1;
-        int minimumBurst = 999999;
 
         // Find shortest available process
-        for (int i = 0; i < n; i++)
+        for (size_t i = 0; i < n; i++)
         {
             if (!isCompleted[i] &&
                 patients[i].arrivalTime <= currentTime)
             {
-                if (patients[i].burstTime < minimumBurst)
+                if (shortest == -1 ||
+                    patients[i].burstTime <
+                    patients[shortest].burstTime ||
+                    (patients[i].burstTime ==
+                     patients[shortest].burstTime &&
+                     patients[i].pid < patients[shortest].pid))
                 {
-                    minimumBurst = patients[i].burstTime;
-                    shortest = i;
+                    shortest = static_cast<int>(i);
                 }
             }
         }
@@ -49,7 +53,24 @@ void sjf(vector<Process>& patients)
         // CPU Idle Handling
         if (shortest == -1)
         {
-            currentTime++;
+            int nextArrival = -1;
+
+            for (size_t i = 0; i < n; i++)
+            {
+                if (!isCompleted[i])
+                {
+                    if (nextArrival == -1 ||
+                        patients[i].arrivalTime < nextArrival)
+                    {
+                        nextArrival = patients[i].arrivalTime;
+                    }
+                }
+            }
+
+            ganttChart.push_back("IDLE");
+            ganttTime.push_back(currentTime);
+
+            currentTime = nextArrival;
             continue;
         }
 
@@ -57,8 +78,10 @@ void sjf(vector<Process>& patients)
 
         int startTime = currentTime;
 
-        p.firstStartTime = startTime;
+        ganttChart.push_back("P" + to_string(p.pid));
+        ganttTime.push_back(startTime);
 
+        p.firstStartTime = startTime;
         p.completionTime = startTime + p.burstTime;
 
         p.turnaroundTime =
@@ -91,6 +114,20 @@ void sjf(vector<Process>& patients)
              << p.responseTime << endl;
     }
 
+    ganttTime.push_back(currentTime);
+
+    // Gantt Chart
+    cout << "\n========== SJF GANTT CHART ==========\n";
+
+    for (size_t i = 0; i < ganttChart.size(); i++)
+    {
+        cout << ganttTime[i]
+             << " -- " << ganttChart[i] << " -- ";
+    }
+
+    cout << currentTime << endl;
+
+    // Average Metrics
     cout << "\nAverage Waiting Time: "
          << totalWaitingTime / n;
 

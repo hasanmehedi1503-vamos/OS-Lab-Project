@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <string>
 #include "fcfs.h"
 
 using namespace std;
@@ -13,11 +14,14 @@ void fcfs(vector<Process>& patients)
         return;
     }
 
-    // Sort according to Arrival Time
+    // Sort by Arrival Time, then lower PID
     stable_sort(patients.begin(), patients.end(),
         [](const Process& a, const Process& b)
         {
-            return a.arrivalTime < b.arrivalTime;
+            if (a.arrivalTime != b.arrivalTime)
+                return a.arrivalTime < b.arrivalTime;
+
+            return a.pid < b.pid;
         });
 
     int currentTime = 0;
@@ -26,6 +30,9 @@ void fcfs(vector<Process>& patients)
     double totalTurnaroundTime = 0;
     double totalResponseTime = 0;
 
+    vector<string> ganttChart;
+    vector<int> ganttTime;
+
     cout << "\n========== FCFS SCHEDULING ==========\n";
 
     cout << "\nPID\tAT\tBT\tST\tCT\tTAT\tWT\tRT\n";
@@ -33,6 +40,17 @@ void fcfs(vector<Process>& patients)
     for (auto &p : patients)
     {
         int startTime = max(currentTime, p.arrivalTime);
+
+        // CPU Idle Time
+        if (currentTime < p.arrivalTime)
+        {
+            ganttChart.push_back("IDLE");
+            ganttTime.push_back(currentTime);
+        }
+
+        // Patient execution
+        ganttChart.push_back("P" + to_string(p.pid));
+        ganttTime.push_back(startTime);
 
         p.firstStartTime = startTime;
 
@@ -65,6 +83,21 @@ void fcfs(vector<Process>& patients)
              << p.responseTime << endl;
     }
 
+    // Final completion time
+    ganttTime.push_back(currentTime);
+
+    // Display Gantt Chart
+    cout << "\n========== FCFS GANTT CHART ==========\n";
+
+    for (size_t i = 0; i < ganttChart.size(); i++)
+    {
+        cout << ganttTime[i]
+             << " -- " << ganttChart[i] << " -- ";
+    }
+
+    cout << currentTime << endl;
+
+    // Average Metrics
     cout << "\nAverage Waiting Time: "
          << totalWaitingTime / patients.size();
 
