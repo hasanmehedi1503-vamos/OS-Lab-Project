@@ -32,8 +32,10 @@ void priorityScheduling(vector<Process>& patients)
     {
         int highestPriority = -1;
 
-        // Find highest priority available patient
-        // Smaller priority number means higher priority
+        // Select the highest-priority available patient.
+        // Smaller priority number means higher priority.
+        // If priorities are equal, lower PID comes first.
+
         for (size_t i = 0; i < n; i++)
         {
             if (!isCompleted[i] &&
@@ -44,12 +46,6 @@ void priorityScheduling(vector<Process>& patients)
                     patients[highestPriority].priority ||
                     (patients[i].priority ==
                      patients[highestPriority].priority &&
-                     patients[i].arrivalTime <
-                     patients[highestPriority].arrivalTime) ||
-                    (patients[i].priority ==
-                     patients[highestPriority].priority &&
-                     patients[i].arrivalTime ==
-                     patients[highestPriority].arrivalTime &&
                      patients[i].pid <
                      patients[highestPriority].pid))
                 {
@@ -58,7 +54,7 @@ void priorityScheduling(vector<Process>& patients)
             }
         }
 
-        // CPU Idle Handling
+        // Handle CPU Idle Time
         if (highestPriority == -1)
         {
             int nextArrival = -1;
@@ -125,7 +121,7 @@ void priorityScheduling(vector<Process>& patients)
 
     ganttTime.push_back(currentTime);
 
-    // Gantt Chart
+    // Display Gantt Chart
     cout << "\n========== PRIORITY GANTT CHART ==========\n";
 
     for (size_t i = 0; i < ganttChart.size(); i++)
@@ -136,7 +132,7 @@ void priorityScheduling(vector<Process>& patients)
 
     cout << currentTime << endl;
 
-    // Average Metrics
+    // Display Average Metrics
     cout << "\nAverage Waiting Time: "
          << totalWaitingTime / n;
 

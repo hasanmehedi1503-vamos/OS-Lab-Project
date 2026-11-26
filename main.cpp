@@ -3,6 +3,9 @@
 #include <set>
 #include <iomanip>
 #include <string>
+#include <sstream>
+#include <fstream>
+#include <cstdlib>
 
 #include "patient/patient.h"
 #include "algorithms/fcfs.h"
@@ -15,144 +18,226 @@ using namespace std;
 
 struct Performance
 {
-string name;
-double avgWT;
-double avgTAT;
-double avgRT;
+    string name;
+    double avgWT;
+    double avgTAT;
+    double avgRT;
 };
 
-int main()
+// Read a valid integer from keyboard
+int readInteger(string prompt)
 {
-int n;
+    int value;
+    string line;
 
-vector<Process> patients;
-set<int> usedIDs;
+    while (true)
+    {
+        cout << prompt;
 
-cout << "=================================\n";
-cout << " HOSPITAL EMERGENCY SYSTEM\n";
-cout << " CPU SCHEDULING SIMULATOR\n";
-cout << "=================================\n";
+        if (!getline(cin, line))
+        {
+            cout << "\nInput ended. Program terminated.\n";
+            exit(0);
+        }
 
-cout << "Enter number of patients: ";
-cin >> n;
+        stringstream ss(line);
 
-if (cin.fail() || n <= 0)
-{
-    cout << "Invalid number of patients!\n";
-    return 0;
+        if (ss >> value)
+        {
+            ss >> ws;
+
+            if (ss.eof())
+            {
+                return value;
+            }
+        }
+
+        cout << "Invalid input! Please enter an integer.\n";
+    }
 }
 
-// Manual Patient Input
-
-for (int i = 0; i < n; i++)
+// Read positive integer
+int readPositiveInteger(string prompt)
 {
-    Process p;
+    int value;
 
-    cout << "\nEnter information for Patient "
-         << i + 1 << endl;
-
-    cout << "Patient ID: ";
-    cin >> p.pid;
-
-    if (cin.fail() || p.pid <= 0 ||
-        usedIDs.count(p.pid))
+    while (true)
     {
-        cout << "Invalid or duplicate Patient ID!\n";
-        return 0;
+        value = readInteger(prompt);
+
+        if (value > 0)
+            return value;
+
+        cout << "Value must be greater than 0!\n";
+    }
+}
+
+// Read non-negative integer
+int readNonNegativeInteger(string prompt)
+{
+    int value;
+
+    while (true)
+    {
+        value = readInteger(prompt);
+
+        if (value >= 0)
+            return value;
+
+        cout << "Negative values are not allowed!\n";
+    }
+}
+
+// Validate one patient
+bool validatePatient(const Process &p, set<int> &usedIDs)
+{
+    if (p.pid < 0 ||
+        p.arrivalTime < 0 ||
+        p.burstTime <= 0 ||
+        p.priority < 0)
+    {
+        return false;
+    }
+
+    if (usedIDs.count(p.pid))
+    {
+        return false;
     }
 
     usedIDs.insert(p.pid);
 
-    cout << "Arrival Time: ";
-    cin >> p.arrivalTime;
+    return true;
+}
 
-    if (cin.fail() || p.arrivalTime < 0)
-    {
-        cout << "Invalid Arrival Time!\n";
-        return 0;
-    }
-
-    cout << "Treatment Time: ";
-    cin >> p.burstTime;
-
-    if (cin.fail() || p.burstTime <= 0)
-    {
-        cout << "Invalid Treatment Time!\n";
-        return 0;
-    }
-
-    cout << "Priority: ";
-    cin >> p.priority;
-
-    if (cin.fail() || p.priority <= 0)
-    {
-        cout << "Invalid Priority!\n";
-        return 0;
-    }
-
-    // Initialize Process Values
-
+// Initialize patient values
+void initializePatient(Process &p)
+{
     p.completionTime = 0;
     p.turnaroundTime = 0;
     p.waitingTime = 0;
     p.responseTime = 0;
     p.remainingTime = p.burstTime;
     p.firstStartTime = -1;
-
-    patients.push_back(p);
 }
 
-// Display Patient Information
-
-cout << "\n========== PATIENT LIST ==========\n";
-
-cout << "PID\tArrival\tTreatment\tPriority\n";
-
-for (const auto &p : patients)
+// Manual patient input
+vector<Process> manualInput()
 {
-    cout << p.pid << "\t"
-         << p.arrivalTime << "\t"
-         << p.burstTime << "\t\t"
-         << p.priority << endl;
+    vector<Process> patients;
+    set<int> usedIDs;
+
+    int n = readPositiveInteger("Enter number of patients: ");
+
+    for (int i = 0; i < n; i++)
+    {
+        Process p;
+
+        cout << "\nEnter information for Patient "
+             << i + 1 << endl;
+
+        while (true)
+        {
+            p.pid = readNonNegativeInteger("Patient ID: ");
+
+            if (usedIDs.count(p.pid) == 0)
+            {
+                usedIDs.insert(p.pid);
+                break;
+            }
+
+            cout << "Duplicate Patient ID! Enter another ID.\n";
+        }
+
+        p.arrivalTime =
+            readNonNegativeInteger("Arrival Time: ");
+
+        p.burstTime =
+            readPositiveInteger("Treatment Time: ");
+
+        p.priority =
+            readNonNegativeInteger("Priority: ");
+
+        initializePatient(p);
+
+        patients.push_back(p);
+    }
+
+    return patients;
 }
 
-cout << "\nPatient information saved successfully!\n";
-
-// Create Independent Copies for Each Algorithm
-
-vector<Process> fcfsPatients = patients;
-vector<Process> sjfPatients = patients;
-vector<Process> priorityPatients = patients;
-vector<Process> rrPatients = patients;
-vector<Process> srtfPatients = patients;
-
-// Run Scheduling Algorithms
-
-fcfs(fcfsPatients);
-
-sjf(sjfPatients);
-
-priorityScheduling(priorityPatients);
-
-int quantum;
-
-cout << "\nEnter Time Quantum for Round Robin: ";
-cin >> quantum;
-
-if (cin.fail() || quantum <= 0)
+// File-based patient input
+vector<Process> fileInput()
 {
-    cout << "Invalid Time Quantum!\n";
-    return 0;
+    vector<Process> patients;
+    set<int> usedIDs;
+
+    ifstream file("patients.txt");
+
+    if (!file.is_open())
+    {
+        cout << "Error: Cannot open patients.txt!\n";
+        return patients;
+    }
+
+    int n;
+
+    if (!(file >> n) || n <= 0)
+    {
+        cout << "Error: Invalid patient count in file!\n";
+        return patients;
+    }
+
+    for (int i = 0; i < n; i++)
+    {
+        Process p;
+
+        if (!(file >> p.pid
+                   >> p.arrivalTime
+                   >> p.burstTime
+                   >> p.priority))
+        {
+            cout << "Error: Missing or invalid patient data at record "
+                 << i + 1 << "!\n";
+
+            patients.clear();
+            return patients;
+        }
+
+        if (!validatePatient(p, usedIDs))
+        {
+            cout << "Error: Invalid or duplicate patient data at record "
+                 << i + 1 << "!\n";
+
+            patients.clear();
+            return patients;
+        }
+
+        initializePatient(p);
+
+        patients.push_back(p);
+    }
+
+    // Check for unexpected extra data
+    string extraData;
+
+    if (file >> extraData)
+    {
+        cout << "Error: Extra data found in patients.txt!\n";
+        patients.clear();
+        return patients;
+    }
+
+    file.close();
+
+    cout << "\nPatient data loaded successfully from patients.txt!\n";
+
+    return patients;
 }
 
-roundRobin(rrPatients, quantum);
-
-srtf(srtfPatients);
-
-// Calculate Performance
-
-auto calculatePerformance = [](string name,
-                               const vector<Process>& data)
+// Calculate performance
+Performance calculatePerformance(
+    string name,
+    const vector<Process>& data)
 {
     Performance result;
 
@@ -173,111 +258,169 @@ auto calculatePerformance = [](string name,
     result.avgRT = totalRT / data.size();
 
     return result;
-};
+}
 
-// Store All Algorithm Results
-
-vector<Performance> results = {
-    calculatePerformance("FCFS", fcfsPatients),
-    calculatePerformance("SJF", sjfPatients),
-    calculatePerformance("Priority", priorityPatients),
-    calculatePerformance("Round Robin", rrPatients),
-    calculatePerformance("SRTF", srtfPatients)
-};
-
-// Performance Comparison
-
-cout << "\n\n========== SCHEDULING PERFORMANCE COMPARISON ==========\n";
-
-cout << left
-     << setw(15) << "Algorithm"
-     << setw(15) << "Avg WT"
-     << setw(15) << "Avg TAT"
-     << setw(15) << "Avg RT" << endl;
-
-cout << "------------------------------------------------------------\n";
-
-for (const auto &r : results)
+int main()
 {
+    cout << "=================================\n";
+    cout << " HOSPITAL EMERGENCY SYSTEM\n";
+    cout << " CPU SCHEDULING SIMULATOR\n";
+    cout << "=================================\n";
+
+    cout << "\nSelect Patient Input Method:\n";
+    cout << "1. Manual Patient Input\n";
+    cout << "2. File-based Patient Input\n";
+
+    int choice;
+
+    while (true)
+    {
+        choice = readInteger("Enter your choice: ");
+
+        if (choice == 1 || choice == 2)
+            break;
+
+        cout << "Invalid choice! Enter 1 or 2.\n";
+    }
+
+    vector<Process> patients;
+
+    if (choice == 1)
+    {
+        patients = manualInput();
+    }
+    else
+    {
+        patients = fileInput();
+    }
+
+    if (patients.empty())
+    {
+        cout << "\nNo valid patient data available. Program terminated.\n";
+        return 0;
+    }
+
+    // Display patient information
+    cout << "\n========== PATIENT LIST ==========\n";
+
+    cout << "PID\tArrival\tTreatment\tPriority\n";
+
+    for (const auto &p : patients)
+    {
+        cout << p.pid << "\t"
+             << p.arrivalTime << "\t"
+             << p.burstTime << "\t\t"
+             << p.priority << endl;
+    }
+
+    // Create independent copies
+    vector<Process> fcfsPatients = patients;
+    vector<Process> sjfPatients = patients;
+    vector<Process> priorityPatients = patients;
+    vector<Process> rrPatients = patients;
+    vector<Process> srtfPatients = patients;
+
+    // Run algorithms
+    fcfs(fcfsPatients);
+
+    sjf(sjfPatients);
+
+    priorityScheduling(priorityPatients);
+
+    int quantum =
+        readPositiveInteger("\nEnter Time Quantum for Round Robin: ");
+
+    roundRobin(rrPatients, quantum);
+
+    srtf(srtfPatients);
+
+    // Performance results
+    vector<Performance> results = {
+        calculatePerformance("FCFS", fcfsPatients),
+        calculatePerformance("SJF", sjfPatients),
+        calculatePerformance("Priority", priorityPatients),
+        calculatePerformance("Round Robin", rrPatients),
+        calculatePerformance("SRTF", srtfPatients)
+    };
+
+    // Performance comparison
+    cout << "\n\n========== SCHEDULING PERFORMANCE COMPARISON ==========\n";
+
     cout << left
-         << setw(15) << r.name
-         << setw(15) << fixed << setprecision(2) << r.avgWT
-         << setw(15) << r.avgTAT
-         << setw(15) << r.avgRT
-         << endl;
-}
+         << setw(15) << "Algorithm"
+         << setw(15) << "Avg WT"
+         << setw(15) << "Avg TAT"
+         << setw(15) << "Avg RT" << endl;
 
-cout << "============================================================\n";
+    cout << "------------------------------------------------------------\n";
 
-// Best Algorithm Detection
-// Lowest Average Waiting Time is the Best
-
-cout << "\n\n========== BEST SCHEDULING ALGORITHM ==========\n";
-
-double bestAvgWT = results[0].avgWT;
-
-for (size_t i = 1; i < results.size(); i++)
-{
-    if (results[i].avgWT < bestAvgWT)
+    for (const auto &r : results)
     {
-        bestAvgWT = results[i].avgWT;
+        cout << left
+             << setw(15) << r.name
+             << setw(15) << fixed << setprecision(2) << r.avgWT
+             << setw(15) << r.avgTAT
+             << setw(15) << r.avgRT
+             << endl;
     }
-}
 
-// Detect Tie
+    cout << "============================================================\n";
 
-vector<size_t> bestAlgorithms;
+    // Best algorithm detection
+    cout << "\n========== BEST SCHEDULING ALGORITHM ==========\n";
 
-for (size_t i = 0; i < results.size(); i++)
-{
-    if (results[i].avgWT <= bestAvgWT + 0.001)
+    double bestAvgWT = results[0].avgWT;
+
+    for (size_t i = 1; i < results.size(); i++)
     {
-        bestAlgorithms.push_back(i);
+        if (results[i].avgWT < bestAvgWT)
+        {
+            bestAvgWT = results[i].avgWT;
+        }
     }
-}
 
-cout << "\nBest Average Waiting Time: "
-     << fixed << setprecision(2)
-     << bestAvgWT << endl;
+    vector<size_t> bestAlgorithms;
 
-cout << "\n------------------------------------------\n";
+    for (size_t i = 0; i < results.size(); i++)
+    {
+        if (results[i].avgWT <= bestAvgWT + 0.001)
+        {
+            bestAlgorithms.push_back(i);
+        }
+    }
 
-if (bestAlgorithms.size() == 1)
-{
-    cout << "BEST SCHEDULING ALGORITHM: "
-         << results[bestAlgorithms[0]].name << endl;
-}
-else
-{
-    cout << "MULTIPLE BEST SCHEDULING ALGORITHMS:\n";
+    cout << "\nBest Average Waiting Time: "
+         << fixed << setprecision(2)
+         << bestAvgWT << endl;
+
+    if (bestAlgorithms.size() == 1)
+    {
+        cout << "BEST SCHEDULING ALGORITHM: "
+             << results[bestAlgorithms[0]].name << endl;
+    }
+    else
+    {
+        cout << "MULTIPLE BEST SCHEDULING ALGORITHMS:\n";
+
+        for (size_t index : bestAlgorithms)
+        {
+            cout << results[index].name << endl;
+        }
+    }
+
+    cout << "\nBEST ALGORITHM PERFORMANCE DETAILS\n";
 
     for (size_t index : bestAlgorithms)
     {
-        cout << results[index].name << endl;
+        cout << "\nAlgorithm: "
+             << results[index].name << endl;
+
+        cout << "Average WT: " << results[index].avgWT << endl;
+        cout << "Average TAT: " << results[index].avgTAT << endl;
+        cout << "Average RT: " << results[index].avgRT << endl;
     }
-}
 
-// Display Best Algorithm Details
+    cout << "\n------------------------------------------\n";
 
-cout << "\nBEST ALGORITHM PERFORMANCE DETAILS\n";
-
-for (size_t index : bestAlgorithms)
-{
-    cout << "\nAlgorithm: "
-         << results[index].name << endl;
-
-    cout << "Average WT: "
-         << results[index].avgWT << endl;
-
-    cout << "Average TAT: "
-         << results[index].avgTAT << endl;
-
-    cout << "Average RT: "
-         << results[index].avgRT << endl;
-}
-
-cout << "------------------------------------------\n";
-
-return 0;
-
+    return 0;
 }
