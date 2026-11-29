@@ -2,9 +2,10 @@
 ## Hospital Emergency Triage – CPU Scheduling Simulator
 
 ### 1. Introduction
-This document describes the testing process of the CPU Scheduling Simulator.
 
-The purpose of testing is to verify input validation, scheduling algorithms, performance calculations, and menu operations.
+This document describes the testing process and actual test results of the Hospital Emergency Triage – CPU Scheduling Simulator.
+
+The purpose of testing is to verify input validation, scheduling algorithms, performance calculations, CPU idle time, and menu operations.
 
 ### 2. Compilation Test
 
@@ -14,28 +15,32 @@ Compile the project using:
 g++ -std=c++17 -Wall -Wextra -pedantic main.cpp algorithms/fcfs.cpp algorithms/sjf.cpp algorithms/priority.cpp algorithms/roundrobin.cpp algorithms/srtf.cpp algorithms/preemptive_priority.cpp -o hospital_test
 ```
 
-Expected result:
-- The program should compile successfully.
-- No compilation errors should occur.
+Actual Result:
+- Project compiled successfully.
+- No compilation errors occurred.
+- No compiler warnings were reported.
+
+Status: PASS
 
 ### 3. Input Testing
 
-| Test Case | Expected Result |
-|---|---|
-| Valid manual input | Patient data accepted |
-| Valid file input | Patient data loaded |
-| Negative arrival time | Input rejected |
-| Negative priority | Input rejected |
-| Zero burst time | Input rejected |
-| Duplicate PID | Input rejected |
-| Zero patient count | Input rejected |
-| Invalid integer input | Input rejected |
-| Missing file | Error message displayed |
-| Extra file data | Input rejected |
+| Test Case | Expected Result | Actual Result |
+|---|---|---|
+| Valid manual input | Patient data accepted | PASS |
+| Valid file input | Patient data loaded | PASS |
+| Negative arrival time | Input rejected | PASS |
+| Negative priority | Input rejected | PASS |
+| Zero burst time | Input rejected | PASS |
+| Duplicate PID | Input rejected | PASS |
+| Zero patient count | Input rejected | PASS |
+| Negative patient count | Input rejected | PASS |
+| Invalid integer input | Input rejected | Not Tested |
+| Missing file | Error message displayed | Not Tested |
+| Extra file data | Input rejected | Not Tested |
 
 ### 4. Scheduling Algorithm Testing
 
-The following algorithms should be tested:
+The following six algorithms were tested:
 
 1. FCFS
 2. Non-preemptive SJF
@@ -44,56 +49,105 @@ The following algorithms should be tested:
 5. SRTF
 6. Preemptive Priority
 
-For each algorithm, check:
-- Correct execution order.
-- Correct Gantt Chart.
-- Correct CPU idle time.
-- Correct CT, TAT, WT, and RT.
-- Correct average metrics.
+Actual Results:
+- All six algorithms executed successfully.
+- Gantt Charts were displayed.
+- CT, TAT, WT, and RT were calculated.
+- Average Waiting Time, Turnaround Time, and Response Time were displayed.
+
+Status: PASS
 
 ### 5. Round Robin Testing
 
-Test Round Robin with:
-- A valid positive time quantum.
-- A zero time quantum.
-- A negative time quantum.
+Round Robin was tested using a positive time quantum.
 
-Expected result:
-- A positive quantum should be accepted.
-- Invalid quantum values should be rejected.
+Actual Result:
+- Positive time quantum was accepted.
+- Round Robin scheduling executed successfully.
+- Gantt Chart and performance metrics were displayed.
+
+Zero and negative time quantum tests have not been performed.
+
+Status: PARTIALLY TESTED
 
 ### 6. Comparison Testing
 
-Select Compare All Algorithms.
+Compare All Algorithms was tested.
 
-Check that:
-- All six algorithms execute.
-- Each algorithm uses a separate copy of patient data.
-- Average WT, TAT, and RT are displayed.
-- The lowest average waiting time is identified.
+Actual Result:
+- All six algorithms executed.
+- Separate copies of patient data were used.
+- Average WT, TAT, and RT were displayed.
+- The algorithm with the lowest average waiting time was identified.
 
-### 7. Menu Testing
+Test Result:
+- Best algorithm by average waiting time: SRTF
+- Average Waiting Time: 4.00
 
-Check that:
-- Every menu option works correctly.
-- The program returns to the menu after an algorithm finishes.
-- Exit option closes the program.
+Status: PASS
 
-### 8. Test Results
+### 7. CPU Idle Time Testing
 
-Record the actual results after running each test.
+A test was performed with patients arriving at different times.
+
+Actual Gantt Chart:
+
+```text
+0 -- IDLE -- 2 -- P3 -- 3 -- P6 -- 4
+```
+
+Actual Result:
+- CPU idle time was displayed correctly.
+- Scheduling started when the first patient arrived.
+
+Status: PASS
+
+### 8. Tie-Breaking Testing
+
+A test was performed using multiple patients with the same arrival time.
+
+Actual Result:
+- FCFS selected the patient with the lower PID first.
+- The execution order was P1, P2, P3.
+
+Status: PASS
+
+### 9. Menu Testing
+
+The interactive menu was tested.
+
+Actual Result:
+- Scheduling options were displayed.
+- The program returned to the menu after execution.
+- Compare All Algorithms worked successfully.
+- Exit option terminated the program successfully.
+
+Status: PASS
+
+### 10. Overall Test Results
 
 | Test Category | Result |
 |---|---|
-| Compilation | Pending |
-| Manual Input | Pending |
-| File Input | Pending |
-| Input Validation | Pending |
-| Scheduling Algorithms | Pending |
-| Performance Metrics | Pending |
-| Algorithm Comparison | Pending |
-| Interactive Menu | Pending |
+| Compilation | PASS |
+| Manual Input | PASS |
+| File Input | PASS |
+| Input Validation | PASS (selected cases) |
+| Scheduling Algorithms | PASS |
+| Performance Metrics | PASS |
+| Algorithm Comparison | PASS |
+| CPU Idle Time | PASS |
+| FCFS Tie-Breaking | PASS |
+| Interactive Menu | PASS |
+| Exit Option | PASS |
+| Round Robin Invalid Quantum | Not Tested |
+| Invalid Integer Input | Not Tested |
+| Missing File | Not Tested |
+| Extra File Data | Not Tested |
 
-### 9. Conclusion
+### 11. Conclusion
 
-Testing helps verify that the simulator works according to the project requirements. Actual test results should be recorded after executing the test cases.
+The project was successfully compiled and the main scheduling features were tested.
+
+All six scheduling algorithms, manual and file-based input, selected input validation cases, performance metrics, comparison functionality, CPU idle time, and interactive menu operations worked successfully.
+
+Some additional negative test cases remain untested and should be checked before final submission.
